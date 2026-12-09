@@ -34,236 +34,278 @@
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col font-sans">
 
-  <!-- Header -->
-  <header class="bg-emerald-700 text-white shadow-md p-4 flex flex-wrap justify-between items-center sticky top-0 z-10">
-    <div class="flex items-center space-x-3">
-      <i class="fa-solid fa-box-open text-2xl text-emerald-200"></i>
-      <div>
-        <h1 class="font-bold text-xl leading-tight">Desechables Básicos</h1>
-        <p class="text-xs text-emerald-100">Sistema POS & Inventario | PT-210 Ready</p>
-      </div>
-    </div>
-    <div class="flex flex-wrap gap-2 mt-2 sm:mt-0">
-      <button id="btn-tab-pos" class="bg-emerald-800 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-900 transition border border-emerald-500">
-        <i class="fa-solid fa-cart-shopping mr-1"></i> Caja / Ventas
-      </button>
-      <button id="btn-tab-inventory" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-900 transition">
-        <i class="fa-solid fa-boxes-stacked mr-1"></i> Inventario
-      </button>
-      <button id="btn-tab-out-of-stock" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-900 transition">
-        <i class="fa-solid fa-triangle-exclamation mr-1"></i> Agotados
-      </button>
-      <button id="btn-tab-accounting" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-900 transition">
-        <i class="fa-solid fa-file-invoice-dollar mr-1"></i> Contabilidad
-      </button>
-      <button id="btn-open-summary" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-900 transition">
-        <i class="fa-solid fa-chart-line mr-1"></i> Resumen Día
-      </button>
-    </div>
-  </header>
-
-  <!-- Main Container -->
-  <main class="flex-1 p-4 max-w-7xl mx-auto w-full">
-    
-    <!-- POS Section -->
-    <div id="view-pos" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      <div class="lg:col-span-2 space-y-4">
-        <div class="flex flex-col sm:flex-row justify-between items-center gap-3 bg-slate-800 p-3 rounded-xl border border-slate-700">
-          <div class="relative w-full sm:w-1/2">
-            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
-            <input type="text" id="search-input" placeholder="Buscar producto..." 
-                   class="w-full bg-slate-900 text-white pl-10 pr-4 py-2 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500 text-sm">
-          </div>
-          <div class="w-full sm:w-1/2 flex items-center space-x-2">
-            <label class="text-xs text-slate-400 whitespace-nowrap">Categoría:</label>
-            <select id="category-filter" class="w-full bg-slate-900 text-white p-2 rounded-lg border border-slate-700 focus:outline-none text-sm">
-            </select>
-          </div>
+  <!-- Pantalla de Login -->
+  <div id="login-screen" class="fixed inset-0 bg-slate-950 flex items-center justify-center z-50 p-4">
+    <div class="bg-slate-800 border border-slate-700 rounded-2xl p-6 max-w-sm w-full shadow-2xl space-y-5">
+      <div class="text-center space-y-1">
+        <div class="w-14 h-14 bg-emerald-700/30 border border-emerald-500/40 rounded-full flex items-center justify-center mx-auto mb-3">
+          <i class="fa-solid fa-lock text-2xl text-emerald-400"></i>
         </div>
-
-        <div id="pos-products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        </div>
+        <h1 class="text-xl font-bold text-white">Desechables Básicos</h1>
+        <p class="text-xs text-slate-400">Acceso Restringido al Sistema POS</p>
       </div>
 
-      <!-- Current Order & Cart -->
-      <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-col h-[calc(100vh-140px)] sticky top-20">
-        <h2 class="font-bold text-lg text-emerald-400 mb-2 flex items-center justify-between">
-          <span><i class="fa-solid fa-receipt mr-2"></i> Ticket Actual</span>
-          <button id="btn-clear-cart" class="text-xs text-red-400 hover:text-red-300"><i class="fa-solid fa-trash"></i> Vaciar</button>
-        </h2>
-
-        <div id="cart-items" class="flex-1 overflow-y-auto divide-y divide-slate-700 pr-1 space-y-2 my-2">
-        </div>
-
-        <div class="border-t border-slate-700 pt-3 space-y-3">
-          <div class="space-y-1 text-sm">
-            <div class="flex justify-between text-slate-400">
-              <span>Subtotal:</span>
-              <span id="cart-subtotal">$0.00</span>
-            </div>
-            <div class="flex justify-between items-center text-slate-400">
-              <span>Descuento ($):</span>
-              <input type="number" id="manual-discount" step="0.01" min="0" value="0.00" 
-                     class="w-20 bg-slate-900 border border-slate-700 rounded p-1 text-right font-bold text-yellow-400 text-xs focus:outline-none">
-            </div>
-            <div class="flex justify-between font-bold text-xl text-white pt-1 border-t border-slate-700/50">
-              <span>Total:</span>
-              <span id="cart-total" class="text-emerald-400">$0.00</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label class="text-xs text-slate-400">Pago con:</label>
-              <input type="number" id="cash-given" step="0.01" placeholder="0.00" 
-                     class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-right font-bold text-emerald-400 text-sm focus:outline-none">
-            </div>
-            <div>
-              <label class="text-xs text-slate-400">Cambio:</label>
-              <div id="cash-change" class="bg-slate-900 border border-slate-700 rounded p-1.5 text-right font-bold text-slate-300 text-sm">$0.00</div>
-            </div>
-          </div>
-
-          <button id="btn-process-sale" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg shadow-lg transition flex items-center justify-center space-x-2">
-            <i class="fa-solid fa-print"></i>
-            <span>Cobrar e Imprimir Ticket</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Inventory CRUD Section -->
-    <div id="view-inventory" class="hidden space-y-6">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-800 p-4 rounded-xl border border-slate-700">
+      <form id="login-form" class="space-y-4">
         <div>
-          <h2 class="text-lg font-bold text-emerald-400">Gestión de Productos y Categorías</h2>
-          <p class="text-xs text-slate-400">Sincronizado en tiempo real con Firebase Firestore.</p>
+          <label class="block text-xs text-slate-400 mb-1">Usuario</label>
+          <div class="relative">
+            <i class="fa-solid fa-user absolute left-3 top-3 text-slate-500 text-xs"></i>
+            <input type="text" id="login-user" required autocomplete="username" placeholder="Ingresa usuario"
+                   class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+          </div>
         </div>
-        <div class="flex space-x-2">
-          <button id="btn-open-category-modal" class="bg-slate-700 hover:bg-slate-600 text-emerald-300 text-sm font-semibold px-4 py-2 rounded-lg transition border border-emerald-500/30">
-            <i class="fa-solid fa-folder-plus mr-1"></i> Agregar Categoría
-          </button>
-          <button id="btn-open-product-modal" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
-            <i class="fa-solid fa-plus mr-1"></i> Agregar Producto
-          </button>
-        </div>
-      </div>
-
-      <div id="inventory-categories-container" class="space-y-6">
-      </div>
-    </div>
-
-    <!-- Out of Stock Section -->
-    <div id="view-out-of-stock" class="hidden space-y-6">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-800 p-4 rounded-xl border border-slate-700">
         <div>
-          <h2 class="text-lg font-bold text-red-400"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Productos Agotados (Stock en 0)</h2>
-          <p class="text-xs text-slate-400">Listado de artículos que requieren reabastecimiento.</p>
+          <label class="block text-xs text-slate-400 mb-1">Contraseña</label>
+          <div class="relative">
+            <i class="fa-solid fa-key absolute left-3 top-3 text-slate-500 text-xs"></i>
+            <input type="password" id="login-pass" required autocomplete="current-password" placeholder="••••••••••••"
+                   class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-9 pr-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+          </div>
         </div>
-        <button id="btn-export-out-jpg" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-4 py-2 rounded-lg transition flex items-center space-x-2">
-          <i class="fa-solid fa-image"></i>
-          <span>Descargar JPG de Agotados</span>
+        <p id="login-error" class="text-xs text-red-400 text-center hidden">Usuario o contraseña incorrectos.</p>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-2.5 rounded-lg transition shadow-lg">
+          Iniciar Sesión
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Contenedor Principal Protegido -->
+  <div id="app-wrapper" class="hidden flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-emerald-700 text-white shadow-md p-4 flex flex-wrap justify-between items-center sticky top-0 z-10">
+      <div class="flex items-center space-x-3">
+        <i class="fa-solid fa-box-open text-2xl text-emerald-200"></i>
+        <div>
+          <h1 class="font-bold text-xl leading-tight">Desechables Básicos</h1>
+          <p class="text-xs text-emerald-100">Sistema POS & Inventario | PT-210 Ready</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 mt-2 sm:mt-0 items-center">
+        <button id="btn-tab-pos" class="bg-emerald-800 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-900 transition border border-emerald-500">
+          <i class="fa-solid fa-cart-shopping mr-1"></i> Caja / Ventas
+        </button>
+        <button id="btn-tab-inventory" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-900 transition">
+          <i class="fa-solid fa-boxes-stacked mr-1"></i> Inventario
+        </button>
+        <button id="btn-tab-out-of-stock" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-900 transition">
+          <i class="fa-solid fa-triangle-exclamation mr-1"></i> Agotados
+        </button>
+        <button id="btn-tab-accounting" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-900 transition">
+          <i class="fa-solid fa-file-invoice-dollar mr-1"></i> Contabilidad
+        </button>
+        <button id="btn-open-summary" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs sm:text-sm font-semibold hover:bg-emerald-900 transition">
+          <i class="fa-solid fa-chart-line mr-1"></i> Resumen Día
+        </button>
+        <button id="btn-logout" title="Cerrar Sesión" class="bg-red-700/80 hover:bg-red-600 text-white px-2.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition">
+          <i class="fa-solid fa-right-from-bracket"></i>
         </button>
       </div>
+    </header>
 
-      <div id="out-of-stock-card" class="bg-slate-800 rounded-xl border border-slate-700 p-4">
-        <div class="mb-4 pb-2 border-b border-slate-700 flex justify-between items-center">
-          <h3 class="font-bold text-emerald-400 text-sm">DESECHABLES BÁSICOS - REPORTE DE AGOTADOS</h3>
-          <span id="out-report-date" class="text-xs text-slate-400 font-mono">--/--/----</span>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-left text-sm text-slate-300">
-            <thead class="bg-slate-900 text-[11px] uppercase text-slate-400 border-b border-slate-700">
-              <tr>
-                <th class="p-3">Categoría</th>
-                <th class="p-3">Producto</th>
-                <th class="p-3">Precio</th>
-                <th class="p-3 text-right">Stock</th>
-              </tr>
-            </thead>
-            <tbody id="out-of-stock-table-body" class="divide-y divide-slate-700/50">
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+    <!-- Main Container -->
+    <main class="flex-1 p-4 max-w-7xl mx-auto w-full">
+      
+      <!-- POS Section -->
+      <div id="view-pos" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 space-y-4">
+          <div class="flex flex-col sm:flex-row justify-between items-center gap-3 bg-slate-800 p-3 rounded-xl border border-slate-700">
+            <div class="relative w-full sm:w-1/2">
+              <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400"></i>
+              <input type="text" id="search-input" placeholder="Buscar producto..." 
+                     class="w-full bg-slate-900 text-white pl-10 pr-4 py-2 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500 text-sm">
+            </div>
+            <div class="w-full sm:w-1/2 flex items-center space-x-2">
+              <label class="text-xs text-slate-400 whitespace-nowrap">Categoría:</label>
+              <select id="category-filter" class="w-full bg-slate-900 text-white p-2 rounded-lg border border-slate-700 focus:outline-none text-sm">
+              </select>
+            </div>
+          </div>
 
-    <!-- Accounting Section -->
-    <div id="view-accounting" class="hidden space-y-6">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-800 p-4 rounded-xl border border-slate-700">
-        <div>
-          <h2 class="text-lg font-bold text-emerald-400"><i class="fa-solid fa-file-invoice-dollar mr-2"></i>Control Contable y Ganancias</h2>
-          <p class="text-xs text-slate-400">Reportes consolidados por semana (Lunes a Domingo) y por mes.</p>
+          <div id="pos-products-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          </div>
         </div>
-      </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <!-- Reporte Semanal -->
-        <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 flex flex-col justify-between">
-          <div id="weekly-report-card" class="space-y-4">
-            <div class="pb-2 border-b border-slate-700 flex justify-between items-center">
-              <div>
-                <h3 class="font-bold text-emerald-400 text-sm">REPORTE SEMANAL</h3>
-                <p id="weekly-range-label" class="text-xs text-slate-400">Lunes a Domingo</p>
+        <!-- Current Order & Cart -->
+        <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-col h-[calc(100vh-140px)] sticky top-20">
+          <h2 class="font-bold text-lg text-emerald-400 mb-2 flex items-center justify-between">
+            <span><i class="fa-solid fa-receipt mr-2"></i> Ticket Actual</span>
+            <button id="btn-clear-cart" class="text-xs text-red-400 hover:text-red-300"><i class="fa-solid fa-trash"></i> Vaciar</button>
+          </h2>
+
+          <div id="cart-items" class="flex-1 overflow-y-auto divide-y divide-slate-700 pr-1 space-y-2 my-2">
+          </div>
+
+          <div class="border-t border-slate-700 pt-3 space-y-3">
+            <div class="space-y-1 text-sm">
+              <div class="flex justify-between text-slate-400">
+                <span>Subtotal:</span>
+                <span id="cart-subtotal">$0.00</span>
               </div>
-              <span class="text-xs bg-slate-900 text-emerald-300 px-2 py-1 rounded font-mono" id="weekly-total-badge">$0.00</span>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-sm text-slate-300">
-                <thead class="bg-slate-900 text-[11px] uppercase text-slate-400 border-b border-slate-700">
-                  <tr>
-                    <th class="p-2.5">Día</th>
-                    <th class="p-2.5 text-center">Tickets</th>
-                    <th class="p-2.5 text-right">Ganancia / Total</th>
-                  </tr>
-                </thead>
-                <tbody id="weekly-table-body" class="divide-y divide-slate-700/50 text-xs">
-                </tbody>
-              </table>
-            </div>
-          </div>
-          <div class="mt-4 pt-3 border-t border-slate-700">
-            <button id="btn-export-weekly-jpg" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 rounded transition flex items-center justify-center space-x-2">
-              <i class="fa-solid fa-image"></i>
-              <span>Descargar Reporte Semanal (JPG)</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Reporte Mensual -->
-        <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 flex flex-col justify-between">
-          <div id="monthly-report-card" class="space-y-4">
-            <div class="pb-2 border-b border-slate-700 flex justify-between items-center">
-              <div>
-                <h3 class="font-bold text-emerald-400 text-sm">REPORTE MENSUAL</h3>
-                <p id="monthly-name-label" class="text-xs text-slate-400">Mes Actual</p>
+              <div class="flex justify-between items-center text-slate-400">
+                <span>Descuento ($):</span>
+                <input type="number" id="manual-discount" step="0.01" min="0" value="0.00" 
+                       class="w-20 bg-slate-900 border border-slate-700 rounded p-1 text-right font-bold text-yellow-400 text-xs focus:outline-none">
               </div>
-              <span class="text-xs bg-slate-900 text-emerald-300 px-2 py-1 rounded font-mono" id="monthly-total-badge">$0.00</span>
+              <div class="flex justify-between font-bold text-xl text-white pt-1 border-t border-slate-700/50">
+                <span>Total:</span>
+                <span id="cart-total" class="text-emerald-400">$0.00</span>
+              </div>
             </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left text-sm text-slate-300">
-                <thead class="bg-slate-900 text-[11px] uppercase text-slate-400 border-b border-slate-700">
-                  <tr>
-                    <th class="p-2.5">Semana / Rango</th>
-                    <th class="p-2.5 text-center">Tickets</th>
-                    <th class="p-2.5 text-right">Ganancia / Total</th>
-                  </tr>
-                </thead>
-                <tbody id="monthly-table-body" class="divide-y divide-slate-700/50 text-xs">
-                </tbody>
-              </table>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-xs text-slate-400">Pago con:</label>
+                <input type="number" id="cash-given" step="0.01" placeholder="0.00" 
+                       class="w-full bg-slate-900 border border-slate-700 rounded p-1.5 text-right font-bold text-emerald-400 text-sm focus:outline-none">
+              </div>
+              <div>
+                <label class="text-xs text-slate-400">Cambio:</label>
+                <div id="cash-change" class="bg-slate-900 border border-slate-700 rounded p-1.5 text-right font-bold text-slate-300 text-sm">$0.00</div>
+              </div>
             </div>
-          </div>
-          <div class="mt-4 pt-3 border-t border-slate-700">
-            <button id="btn-export-monthly-jpg" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 rounded transition flex items-center justify-center space-x-2">
-              <i class="fa-solid fa-image"></i>
-              <span>Descargar Reporte Mensual (JPG)</span>
+
+            <button id="btn-process-sale" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-bold py-3 rounded-lg shadow-lg transition flex items-center justify-center space-x-2">
+              <i class="fa-solid fa-print"></i>
+              <span>Cobrar e Imprimir Ticket</span>
             </button>
           </div>
         </div>
       </div>
-    </div>
-  </main>
+
+      <!-- Inventory CRUD Section -->
+      <div id="view-inventory" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <div>
+            <h2 class="text-lg font-bold text-emerald-400">Gestión de Productos y Categorías</h2>
+            <p class="text-xs text-slate-400">Sincronizado en tiempo real con Firebase Firestore.</p>
+          </div>
+          <div class="flex space-x-2">
+            <button id="btn-open-category-modal" class="bg-slate-700 hover:bg-slate-600 text-emerald-300 text-sm font-semibold px-4 py-2 rounded-lg transition border border-emerald-500/30">
+              <i class="fa-solid fa-folder-plus mr-1"></i> Agregar Categoría
+            </button>
+            <button id="btn-open-product-modal" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
+              <i class="fa-solid fa-plus mr-1"></i> Agregar Producto
+            </button>
+          </div>
+        </div>
+
+        <div id="inventory-categories-container" class="space-y-6">
+        </div>
+      </div>
+
+      <!-- Out of Stock Section (Solo Producto y Cantidad) -->
+      <div id="view-out-of-stock" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <div>
+            <h2 class="text-lg font-bold text-red-400"><i class="fa-solid fa-triangle-exclamation mr-2"></i>Productos Agotados (Stock en 0)</h2>
+            <p class="text-xs text-slate-400">Listado de artículos que requieren reabastecimiento.</p>
+          </div>
+          <button id="btn-export-out-jpg" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold px-4 py-2 rounded-lg transition flex items-center space-x-2">
+            <i class="fa-solid fa-image"></i>
+            <span>Descargar JPG de Agotados</span>
+          </button>
+        </div>
+
+        <div id="out-of-stock-card" class="bg-slate-800 rounded-xl border border-slate-700 p-4 max-w-2xl mx-auto">
+          <div class="mb-4 pb-2 border-b border-slate-700 flex justify-between items-center">
+            <h3 class="font-bold text-emerald-400 text-sm">DESECHABLES BÁSICOS - REPORTE DE AGOTADOS</h3>
+            <span id="out-report-date" class="text-xs text-slate-400 font-mono">--/--/----</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-slate-300">
+              <thead class="bg-slate-900 text-[11px] uppercase text-slate-400 border-b border-slate-700">
+                <tr>
+                  <th class="p-3">Producto</th>
+                  <th class="p-3 text-right">Cantidad</th>
+                </tr>
+              </thead>
+              <tbody id="out-of-stock-table-body" class="divide-y divide-slate-700/50">
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Accounting Section -->
+      <div id="view-accounting" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-800 p-4 rounded-xl border border-slate-700">
+          <div>
+            <h2 class="text-lg font-bold text-emerald-400"><i class="fa-solid fa-file-invoice-dollar mr-2"></i>Control Contable y Ganancias</h2>
+            <p class="text-xs text-slate-400">Reportes consolidados por semana (Lunes a Domingo) y por mes.</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Reporte Semanal -->
+          <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 flex flex-col justify-between">
+            <div id="weekly-report-card" class="space-y-4">
+              <div class="pb-2 border-b border-slate-700 flex justify-between items-center">
+                <div>
+                  <h3 class="font-bold text-emerald-400 text-sm">REPORTE SEMANAL</h3>
+                  <p id="weekly-range-label" class="text-xs text-slate-400">Lunes a Domingo</p>
+                </div>
+                <span class="text-xs bg-slate-900 text-emerald-300 px-2 py-1 rounded font-mono" id="weekly-total-badge">$0.00</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-300">
+                  <thead class="bg-slate-900 text-[11px] uppercase text-slate-400 border-b border-slate-700">
+                    <tr>
+                      <th class="p-2.5">Día</th>
+                      <th class="p-2.5 text-center">Tickets</th>
+                      <th class="p-2.5 text-right">Ganancia / Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="weekly-table-body" class="divide-y divide-slate-700/50 text-xs">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-700">
+              <button id="btn-export-weekly-jpg" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 rounded transition flex items-center justify-center space-x-2">
+                <i class="fa-solid fa-image"></i>
+                <span>Descargar Reporte Semanal (JPG)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Reporte Mensual -->
+          <div class="bg-slate-800 rounded-xl border border-slate-700 p-4 flex flex-col justify-between">
+            <div id="monthly-report-card" class="space-y-4">
+              <div class="pb-2 border-b border-slate-700 flex justify-between items-center">
+                <div>
+                  <h3 class="font-bold text-emerald-400 text-sm">REPORTE MENSUAL</h3>
+                  <p id="monthly-name-label" class="text-xs text-slate-400">Mes Actual</p>
+                </div>
+                <span class="text-xs bg-slate-900 text-emerald-300 px-2 py-1 rounded font-mono" id="monthly-total-badge">$0.00</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-slate-300">
+                  <thead class="bg-slate-900 text-[11px] uppercase text-slate-400 border-b border-slate-700">
+                    <tr>
+                      <th class="p-2.5">Semana / Rango</th>
+                      <th class="p-2.5 text-center">Tickets</th>
+                      <th class="p-2.5 text-right">Ganancia / Total</th>
+                    </tr>
+                  </thead>
+                  <tbody id="monthly-table-body" class="divide-y divide-slate-700/50 text-xs">
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="mt-4 pt-3 border-t border-slate-700">
+              <button id="btn-export-monthly-jpg" class="w-full bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2.5 rounded transition flex items-center justify-center space-x-2">
+                <i class="fa-solid fa-image"></i>
+                <span>Descargar Reporte Mensual (JPG)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+  </div>
 
   <!-- Ticket Print/Preview Modal -->
   <div id="modal-ticket" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50 p-4">
@@ -408,17 +450,64 @@
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
 
+    const AUTH_USER = "Desechables";
+    const AUTH_PASS = "Basicos2026";
+
     let categories = [];
     let products = [];
     let salesHistory = [];
     let cart = [];
     let currentLastTicketHTML = '';
     let currentSaleId = '';
+    let dataInitialized = false;
 
     window.addEventListener('DOMContentLoaded', () => {
-      listenRealtimeData();
+      setupAuth();
       setupEventListeners();
     });
+
+    function setupAuth() {
+      const loginScreen = document.getElementById('login-screen');
+      const appWrapper = document.getElementById('app-wrapper');
+      const loginForm = document.getElementById('login-form');
+      const loginError = document.getElementById('login-error');
+
+      if (sessionStorage.getItem('pos_authenticated') === 'true') {
+        unlockApp();
+      }
+
+      loginForm.onsubmit = (e) => {
+        e.preventDefault();
+        const user = document.getElementById('login-user').value.trim();
+        const pass = document.getElementById('login-pass').value;
+
+        if (user === AUTH_USER && pass === AUTH_PASS) {
+          sessionStorage.setItem('pos_authenticated', 'true');
+          loginError.classList.add('hidden');
+          unlockApp();
+        } else {
+          loginError.classList.remove('hidden');
+        }
+      };
+
+      document.getElementById('btn-logout').onclick = () => {
+        sessionStorage.removeItem('pos_authenticated');
+        appWrapper.classList.add('hidden');
+        appWrapper.classList.remove('flex');
+        loginScreen.classList.remove('hidden');
+        document.getElementById('login-pass').value = '';
+      };
+
+      function unlockApp() {
+        loginScreen.classList.add('hidden');
+        appWrapper.classList.remove('hidden');
+        appWrapper.classList.add('flex');
+        if (!dataInitialized) {
+          listenRealtimeData();
+          dataInitialized = true;
+        }
+      }
+    }
 
     function listenRealtimeData() {
       onSnapshot(collection(db, "categorias"), (snapshot) => {
@@ -812,17 +901,15 @@
       const outProducts = products.filter(p => (parseInt(p.stock) || 0) <= 0);
 
       if (outProducts.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="p-4 text-xs text-slate-400 text-center">¡Excelente! No hay productos agotados actualmente.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="2" class="p-4 text-xs text-slate-400 text-center">¡Excelente! No hay productos agotados actualmente.</td></tr>';
         return;
       }
 
       outProducts.forEach(p => {
         tbody.innerHTML += `
           <tr class="hover:bg-slate-750">
-            <td class="p-3 text-xs text-slate-400 font-mono">${p.categoria || 'General'}</td>
             <td class="p-3 font-semibold text-white">${p.nombre}</td>
-            <td class="p-3 font-bold text-emerald-400">$${(parseFloat(p.precio) || 0).toFixed(2)}</td>
-            <td class="p-3 text-right"><span class="bg-red-900/50 text-red-300 border border-red-700 px-2 py-0.5 rounded text-xs font-bold">0</span></td>
+            <td class="p-3 text-right"><span class="bg-red-900/50 text-red-300 border border-red-700 px-2 py-0.5 rounded text-xs font-bold">${parseInt(p.stock) || 0}</span></td>
           </tr>
         `;
       });
@@ -833,7 +920,7 @@
       const now = new Date();
       
       // --- REPORTE SEMANAL (Lunes a Domingo) ---
-      const currentDayOfWeek = now.getDay(); // 0 = Domingo, 1 = Lunes, etc.
+      const currentDayOfWeek = now.getDay();
       const distanceToMonday = currentDayOfWeek === 0 ? -6 : 1 - currentDayOfWeek;
       
       const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + distanceToMonday);
@@ -852,7 +939,6 @@
       let weeklyTotal = 0;
       let weeklyDaysData = [];
 
-      // Construir días de lunes(0) a domingo(6)
       for (let i = 0; i < 7; i++) {
         let d = new Date(monday);
         d.setDate(monday.getDate() + i);
@@ -874,9 +960,6 @@
 
         if (saleDate && saleDate >= monday && saleDate <= sunday) {
           weeklyTotal += (parseFloat(s.total) || 0);
-          
-          // Encontrar qué día de la semana corresponde
-          // Ajustar índice de getDay() (0=Domingo -> 6, 1=Lunes -> 0...)
           let dayIndex = saleDate.getDay() === 0 ? 6 : saleDate.getDay() - 1;
           if (weeklyDaysData[dayIndex]) {
             weeklyDaysData[dayIndex].total += (parseFloat(s.total) || 0);
@@ -896,7 +979,6 @@
           </tr>
         `;
       });
-
 
       // --- REPORTE MENSUAL ---
       const currentMonth = now.getMonth();
@@ -921,8 +1003,6 @@
 
         if (saleDate && saleDate.getMonth() === currentMonth && saleDate.getFullYear() === currentYear) {
           monthlyTotal += (parseFloat(s.total) || 0);
-
-          // Calcular número de semana del mes
           let weekNum = Math.ceil(saleDate.getDate() / 7);
           let weekKey = `Semana ${weekNum}`;
 
