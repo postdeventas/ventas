@@ -74,7 +74,7 @@
   <div id="app-wrapper" class="hidden flex-col min-h-screen">
 
     <!-- Header -->
-    <header class="bg-emerald-700 text-white shadow-md p-4 flex flex-wrap justify-between items-center sticky top-0 z-10">
+    <header class="bg-emerald-700 text-white shadow-md p-4 flex flex-wrap justify-between items-center sticky top-0 z-30">
       <div class="flex items-center space-x-3">
         <i class="fa-solid fa-box-open text-2xl text-emerald-200"></i>
         <div>
@@ -176,17 +176,30 @@
 
       <!-- Inventory CRUD Section -->
       <div id="view-inventory" class="hidden space-y-6">
-        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 bg-slate-800 p-4 rounded-xl border border-slate-700">
-          <div>
-            <h2 class="text-lg font-bold text-emerald-400">Gestión de Productos y Categorías</h2>
-            <p class="text-xs text-slate-400">Sincronizado en tiempo real con Firebase Firestore.</p>
+        <!-- Barra Fija de Gestión y Buscador -->
+        <div class="sticky top-[72px] sm:top-[76px] z-20 bg-slate-800/95 backdrop-blur-md p-4 rounded-xl border border-slate-700 shadow-xl space-y-3">
+          <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div>
+              <h2 class="text-lg font-bold text-emerald-400">Gestión de Productos y Categorías</h2>
+              <p class="text-xs text-slate-400">Sincronizado en tiempo real con Firebase Firestore.</p>
+            </div>
+            <div class="flex flex-wrap gap-2 w-full sm:w-auto">
+              <button id="btn-open-category-modal" class="flex-1 sm:flex-none bg-slate-700 hover:bg-slate-600 text-emerald-300 text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg transition border border-emerald-500/30">
+                <i class="fa-solid fa-folder-plus mr-1"></i> Agregar Categoría
+              </button>
+              <button id="btn-open-product-modal" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-lg transition">
+                <i class="fa-solid fa-plus mr-1"></i> Agregar Producto
+              </button>
+            </div>
           </div>
-          <div class="flex space-x-2">
-            <button id="btn-open-category-modal" class="bg-slate-700 hover:bg-slate-600 text-emerald-300 text-sm font-semibold px-4 py-2 rounded-lg transition border border-emerald-500/30">
-              <i class="fa-solid fa-folder-plus mr-1"></i> Agregar Categoría
-            </button>
-            <button id="btn-open-product-modal" class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
-              <i class="fa-solid fa-plus mr-1"></i> Agregar Producto
+
+          <!-- Buscador de Inventario -->
+          <div class="relative w-full">
+            <i class="fa-solid fa-magnifying-glass absolute left-3 top-3 text-slate-400 text-sm"></i>
+            <input type="text" id="inventory-search-input" placeholder="Buscar producto o categoría en el inventario..." 
+                   class="w-full bg-slate-900 text-white pl-10 pr-8 py-2 rounded-lg border border-slate-700 focus:outline-none focus:border-emerald-500 text-sm">
+            <button id="btn-clear-inv-search" class="hidden absolute right-3 top-2.5 text-slate-400 hover:text-white text-sm" title="Limpiar búsqueda">
+              <i class="fa-solid fa-xmark"></i>
             </button>
           </div>
         </div>
@@ -829,12 +842,29 @@
 
     function renderInventoryTable() {
       const container = document.getElementById('inventory-categories-container');
+      const searchInput = document.getElementById('inventory-search-input');
+      const clearBtn = document.getElementById('btn-clear-inv-search');
+      const searchTerm = (searchInput ? searchInput.value : '').toLowerCase().trim();
+
+      if (clearBtn) {
+        if (searchTerm.length > 0) {
+          clearBtn.classList.remove('hidden');
+        } else {
+          clearBtn.classList.add('hidden');
+        }
+      }
+
       container.innerHTML = '';
 
       let hasVisibleCategories = false;
 
       categories.forEach(cat => {
-        const catProducts = products.filter(p => p.categoria === cat.nombre);
+        const catProducts = products.filter(p => {
+          const matchesCat = p.categoria === cat.nombre;
+          if (!matchesCat) return false;
+          if (!searchTerm) return true;
+          return (p.nombre || '').toLowerCase().includes(searchTerm) || (p.categoria || '').toLowerCase().includes(searchTerm);
+        });
         
         if (catProducts.length === 0) return;
 
@@ -882,7 +912,9 @@
       });
 
       if (!hasVisibleCategories) {
-        container.innerHTML = '<p class="text-slate-500 text-center py-8">No hay categorías con productos registrados.</p>';
+        container.innerHTML = searchTerm
+          ? `<p class="text-slate-400 text-center py-8">No se encontraron productos que coincidan con "<span class="text-emerald-400 font-semibold">${searchTerm}</span>".</p>`
+          : '<p class="text-slate-500 text-center py-8">No hay categorías con productos registrados.</p>';
       }
 
       container.querySelectorAll('.btn-edit-prod').forEach(b => {
@@ -1222,6 +1254,12 @@
 
       document.getElementById('search-input').oninput = renderPOSProducts;
       document.getElementById('category-filter').onchange = renderPOSProducts;
+
+      document.getElementById('inventory-search-input').oninput = renderInventoryTable;
+      document.getElementById('btn-clear-inv-search').onclick = () => {
+        document.getElementById('inventory-search-input').value = '';
+        renderInventoryTable();
+      };
 
       document.getElementById('btn-clear-cart').onclick = clearCart;
       document.getElementById('manual-discount').oninput = renderCart;
