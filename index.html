@@ -224,7 +224,7 @@
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-700 pb-3">
             <div>
               <h2 class="text-lg font-bold text-emerald-400"><i class="fa-solid fa-file-invoice mr-2"></i>Registro de Facturas por Proveedor</h2>
-              <p class="text-xs text-slate-400">Registra facturas con su fecha de pago para controlar deuda restante y ventas recolectadas antes del vencimiento.</p>
+              <p id="inv-cutoff-label" class="text-xs text-slate-400">Calculando con ventas registradas desde hoy en adelante.</p>
             </div>
           </div>
 
@@ -258,12 +258,12 @@
           </form>
         </div>
 
-        <!-- Resumen Global de Ingresos por Ventas vs Deuda -->
+        <!-- Resumen Global de Ingresos por Ventas (Desde Hoy) vs Deuda -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
-            <span class="block text-xs text-slate-400">Ingreso Total de Ventas</span>
+            <span class="block text-xs text-slate-400">Ingreso de Ventas (Desde Hoy)</span>
             <span id="inv-total-sales" class="text-xl font-bold text-emerald-400 font-mono">$0.00</span>
-            <p class="text-[11px] text-slate-400 mt-1">Disponible para cubrir facturas</p>
+            <p class="text-[11px] text-slate-400 mt-1">Acumulado a partir de la fecha actual</p>
           </div>
           <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
             <span class="block text-xs text-slate-400">Abonado con Ventas</span>
@@ -590,6 +590,12 @@
     const AUTH_USER = "Desechables";
     const AUTH_PASS = "Basicos2026";
 
+    // Fecha de corte: inicio del día actual en adelante
+    function getStartOfToday() {
+      const now = new Date();
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    }
+
     let categories = [];
     let products = [];
     let salesHistory = [];
@@ -602,6 +608,10 @@
     window.addEventListener('DOMContentLoaded', () => {
       setupAuth();
       setupEventListeners();
+      const cutoffEl = document.getElementById('inv-cutoff-label');
+      if (cutoffEl) {
+        cutoffEl.textContent = `Calculando únicamente con ventas desde hoy (${getStartOfToday().toLocaleDateString('es-SV')}) en adelante.`;
+      }
     });
 
     function setupAuth() {
@@ -1069,7 +1079,7 @@
       });
     }
 
-    // --- FACTURAS POR PROVEEDOR Y COBERTURA CON VENTAS ---
+    // --- FACTURAS POR PROVEEDOR Y COBERTURA CON VENTAS (DESDE HOY EN ADELANTE) ---
     function getSaleDateObj(sale) {
       if (sale.timestamp && sale.timestamp.toDate) {
         return sale.timestamp.toDate();
@@ -1081,16 +1091,27 @@
       return null;
     }
 
+    function getSalesFromTodayOnward() {
+      const startOfToday = getStartOfToday();
+      return salesHistory.filter(s => {
+        const d = getSaleDateObj(s);
+        return d && d >= startOfToday;
+      });
+    }
+
     function getCollectedBeforeDueDate(dueDateStr) {
       if (!dueDateStr) return 0;
       const parts = dueDateStr.split('-');
       if (parts.length !== 3) return 0;
+      const startOfToday = getStartOfToday();
       const endOfDueDay = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]), 23, 59, 59, 999);
 
+      if (endOfDueDay < startOfToday) return 0;
+
       let sum = 0;
-      salesHistory.forEach(s => {
+      getSalesFromTodayOnward().forEach(s => {
         const d = getSaleDateObj(s);
-        if (d && d <= endOfDueDay) {
+        if (d && d >= startOfToday && d <= endOfDueDay) {
           sum += (parseFloat(s.total) || 0);
         }
       });
@@ -1127,13 +1148,13 @@
       const abonadoActual = parseFloat(inv.abonado) || 0;
       const deudaActual = Math.max(0, monto - abonadoActual);
 
-      const totalSales = salesHistory.reduce((acc, s) => acc + (parseFloat(s.total) || 0), 0);
+      const salesFromToday = getSalesFromTodayOnward().reduce((acc, s) => acc + (parseFloat(s.total) || 0), 0);
       const totalPaidAll = invoicesHistory.reduce((acc, i) => acc + (parseFloat(i.abonado) || 0), 0);
-      const availableSales = Math.max(0, totalSales - totalPaidAll);
+      const availableSales = Math.max(0, salesFromToday - totalPaidAll);
 
       const pago = Math.min(parseFloat(amountToPay) || 0, deudaActual, availableSales);
       if (pago <= 0) {
-        alert('No hay saldo disponible de ventas para aplicar o la factura ya está cancelada.');
+        alert('No hay saldo disponible de ventas (desde hoy en adelante) para aplicar o la factura ya está cancelada.');
         return;
       }
 
@@ -1155,7 +1176,7 @@
 
       if (!tbody) return;
 
-      const totalSales = salesHistory.reduce((acc, s) => acc + (parseFloat(s.total) || 0), 0);
+      const salesFromToday = getSalesFromTodayOnward().reduce((acc, s) => acc + (parseFloat(s.total) || 0), 0);
       const totalPaid = invoicesHistory.reduce((acc, i) => acc + (parseFloat(i.abonado) || 0), 0);
       const totalDebt = invoicesHistory.reduce((acc, i) => {
         const m = parseFloat(i.monto) || 0;
@@ -1163,9 +1184,9 @@
         return acc + Math.max(0, m - a);
       }, 0);
 
-      const availableSales = Math.max(0, totalSales - totalPaid);
+      const availableSales = Math.max(0, salesFromToday - totalPaid);
 
-      if (elSales) elSales.textContent = `$${totalSales.toFixed(2)}`;
+      if (elSales) elSales.textContent = `$${salesFromToday.toFixed(2)}`;
       if (elPaid) elPaid.textContent = `$${totalPaid.toFixed(2)}`;
       if (elDebt) elDebt.textContent = `$${totalDebt.toFixed(2)}`;
 
