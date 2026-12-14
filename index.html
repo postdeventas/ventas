@@ -224,7 +224,7 @@
           <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-slate-700 pb-3">
             <div>
               <h2 class="text-lg font-bold text-emerald-400"><i class="fa-solid fa-file-invoice mr-2"></i>Registro de Facturas por Proveedor</h2>
-              <p id="inv-cutoff-label" class="text-xs text-slate-400">Calculando con ventas registradas desde hoy en adelante.</p>
+              <p id="inv-cutoff-label" class="text-xs text-slate-400">Aplicando desde el sábado 12 y reiniciando conteo desde ese día al pagar.</p>
             </div>
           </div>
 
@@ -258,12 +258,12 @@
           </form>
         </div>
 
-        <!-- Resumen Global de Ingresos por Ventas (Desde Hoy) vs Deuda -->
+        <!-- Resumen Global de Ingresos por Ventas vs Deuda -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
-            <span class="block text-xs text-slate-400">Ingreso de Ventas (Desde Hoy)</span>
+            <span class="block text-xs text-slate-400">Ingreso de Ventas (Desde Sábado 12)</span>
             <span id="inv-total-sales" class="text-xl font-bold text-emerald-400 font-mono">$0.00</span>
-            <p class="text-[11px] text-slate-400 mt-1">Acumulado a partir de la fecha actual</p>
+            <p class="text-[11px] text-slate-400 mt-1">Acumulado a partir del sábado 12</p>
           </div>
           <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
             <span class="block text-xs text-slate-400">Abonado con Ventas</span>
@@ -590,10 +590,25 @@
     const AUTH_USER = "Desechables";
     const AUTH_PASS = "Basicos2026";
 
-    // Fecha de corte: inicio del día actual en adelante
-    function getStartOfToday() {
+    // Fecha base: Sábado 12 (si el día 12 del mes actual es sábado se usa ese; si no, el sábado 12 más reciente)
+    function getSaturday12Date() {
       const now = new Date();
-      return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      let year = now.getFullYear();
+      let month = now.getMonth();
+      let candidate = new Date(year, month, 12, 0, 0, 0, 0);
+
+      if (candidate.getDay() !== 6) {
+        let found = null;
+        for (let m = 0; m < 12; m++) {
+          let checkDate = new Date(year, month - m, 12, 0, 0, 0, 0);
+          if (checkDate.getDay() === 6 && checkDate <= now) {
+            found = checkDate;
+            break;
+          }
+        }
+        if (found) candidate = found;
+      }
+      return candidate;
     }
 
     let categories = [];
@@ -610,7 +625,8 @@
       setupEventListeners();
       const cutoffEl = document.getElementById('inv-cutoff-label');
       if (cutoffEl) {
-        cutoffEl.textContent = `Calculando únicamente con ventas desde hoy (${getStartOfToday().toLocaleDateString('es-SV')}) en adelante.`;
+        const sat12 = getSaturday12Date();
+        cutoffEl.textContent = `Conteo activo desde el sábado 12 (${sat12.toLocaleDateString('es-SV')}); al pagar una factura, vuelve a contar desde ese mismo sábado 12.`;
       }
     });
 
@@ -1079,7 +1095,7 @@
       });
     }
 
-    // --- FACTURAS POR PROVEEDOR Y COBERTURA CON VENTAS (DESDE HOY EN ADELANTE) ---
+    // --- FACTURAS POR PROVEEDOR (DESDE SÁBADO 12 Y REINICIO DE CICLO AL PAGAR) ---
     function getSaleDateObj(sale) {
       if (sale.timestamp && sale.timestamp.toDate) {
         return sale.timestamp.toDate();
@@ -1091,27 +1107,37 @@
       return null;
     }
 
-    function getSalesFromTodayOnward() {
-      const startOfToday = getStartOfToday();
+    function getCycleStartForInvoice(inv) {
+      const sat12 = getSaturday12Date();
+      if (inv && inv.ultimoPagoEn) {
+        const paidDate = new Date(inv.ultimoPagoEn);
+        if (!isNaN(paidDate.getTime())) {
+          // Al pagarse una factura, el conteo vuelve a partir desde el sábado 12 (o la fecha del ciclo reiniciado)
+          return sat12;
+        }
+      }
+      return sat12;
+    }
+
+    function getSalesFromDate(startDateObj) {
       return salesHistory.filter(s => {
         const d = getSaleDateObj(s);
-        return d && d >= startOfToday;
+        return d && d >= startDateObj;
       });
     }
 
-    function getCollectedBeforeDueDate(dueDateStr) {
+    function getCollectedBeforeDueDate(dueDateStr, startDateObj) {
       if (!dueDateStr) return 0;
       const parts = dueDateStr.split('-');
       if (parts.length !== 3) return 0;
-      const startOfToday = getStartOfToday();
       const endOfDueDay = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]), 23, 59, 59, 999);
 
-      if (endOfDueDay < startOfToday) return 0;
+      if (endOfDueDay < startDateObj) return 0;
 
       let sum = 0;
-      getSalesFromTodayOnward().forEach(s => {
+      getSalesFromDate(startDateObj).forEach(s => {
         const d = getSaleDateObj(s);
-        if (d && d >= startOfToday && d <= endOfDueDay) {
+        if (d && d >= startDateObj && d <= endOfDueDay) {
           sum += (parseFloat(s.total) || 0);
         }
       });
@@ -1133,6 +1159,7 @@
         monto,
         abonado: 0,
         fechaPago,
+        cicloDesde: getSaturday12Date().toISOString(),
         creadaEn: new Date().toLocaleDateString('es-SV'),
         timestamp: serverTimestamp()
       });
@@ -1148,18 +1175,32 @@
       const abonadoActual = parseFloat(inv.abonado) || 0;
       const deudaActual = Math.max(0, monto - abonadoActual);
 
-      const salesFromToday = getSalesFromTodayOnward().reduce((acc, s) => acc + (parseFloat(s.total) || 0), 0);
+      const sat12 = getSaturday12Date();
+      const salesFromSat12 = getSalesFromDate(sat12).reduce((acc, s) => acc + (parseFloat(s.total) || 0), 0);
       const totalPaidAll = invoicesHistory.reduce((acc, i) => acc + (parseFloat(i.abonado) || 0), 0);
-      const availableSales = Math.max(0, salesFromToday - totalPaidAll);
+      const availableSales = Math.max(0, salesFromSat12 - totalPaidAll);
 
       const pago = Math.min(parseFloat(amountToPay) || 0, deudaActual, availableSales);
       if (pago <= 0) {
-        alert('No hay saldo disponible de ventas (desde hoy en adelante) para aplicar o la factura ya está cancelada.');
+        alert('No hay saldo disponible de ventas (desde el sábado 12) para aplicar o la factura ya está cancelada.');
         return;
       }
 
       const nuevoAbonado = +(abonadoActual + pago).toFixed(2);
-      await updateDoc(doc(db, "facturas_proveedores", docId), { abonado: nuevoAbonado });
+      const quedaCancelada = nuevoAbonado >= monto;
+
+      if (quedaCancelada) {
+        // Al quedar pagada, se reinicia el ciclo para contar nuevamente desde el sábado 12
+        await updateDoc(doc(db, "facturas_proveedores", docId), {
+          abonado: 0,
+          ultimoPagoEn: new Date().toISOString(),
+          cicloDesde: sat12.toISOString()
+        });
+      } else {
+        await updateDoc(doc(db, "facturas_proveedores", docId), {
+          abonado: nuevoAbonado
+        });
+      }
     }
 
     async function deleteInvoice(docId) {
@@ -1176,7 +1217,8 @@
 
       if (!tbody) return;
 
-      const salesFromToday = getSalesFromTodayOnward().reduce((acc, s) => acc + (parseFloat(s.total) || 0), 0);
+      const sat12 = getSaturday12Date();
+      const salesFromSat12 = getSalesFromDate(sat12).reduce((acc, s) => acc + (parseFloat(s.total) || 0), 0);
       const totalPaid = invoicesHistory.reduce((acc, i) => acc + (parseFloat(i.abonado) || 0), 0);
       const totalDebt = invoicesHistory.reduce((acc, i) => {
         const m = parseFloat(i.monto) || 0;
@@ -1184,9 +1226,9 @@
         return acc + Math.max(0, m - a);
       }, 0);
 
-      const availableSales = Math.max(0, salesFromToday - totalPaid);
+      const availableSales = Math.max(0, salesFromSat12 - totalPaid);
 
-      if (elSales) elSales.textContent = `$${salesFromToday.toFixed(2)}`;
+      if (elSales) elSales.textContent = `$${salesFromSat12.toFixed(2)}`;
       if (elPaid) elPaid.textContent = `$${totalPaid.toFixed(2)}`;
       if (elDebt) elDebt.textContent = `$${totalDebt.toFixed(2)}`;
 
@@ -1203,7 +1245,8 @@
         const monto = parseFloat(inv.monto) || 0;
         const abonado = parseFloat(inv.abonado) || 0;
         const deuda = Math.max(0, monto - abonado);
-        const collectedBeforeDue = getCollectedBeforeDueDate(inv.fechaPago);
+        const cycleStart = getCycleStartForInvoice(inv);
+        const collectedBeforeDue = getCollectedBeforeDueDate(inv.fechaPago, cycleStart);
         const maxPayableNow = Math.min(deuda, availableSales);
 
         const tr = document.createElement('tr');
